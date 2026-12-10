@@ -8,6 +8,9 @@ const ROUTES = {
 
 const FROM = 'Promotional Sourcing <noreply@promotional-sourcing.eu>'
 
+const MIN_FILL_MS = 3000 // en dessous : soumission trop rapide pour un humain
+const MAX_FILL_MS = 24 * 60 * 60 * 1000 // au-delà : horodatage périmé ou falsifié
+
 const MAX = { name: 200, company: 200, email: 254, phone: 50, message: 5000 }
 
 const escapeHtml = (value: string) =>
@@ -17,6 +20,30 @@ const escapeHtml = (value: string) =>
   )
 
 /* Chemins relatifs : les redirections restent valides sur les Deploy Previews Netlify. */
+const verifyTurnstile = async (token: string, ip: string | null): Promise<boolean> => {
+  const secret = process.env.TURNSTILE_SECRET_KEY
+  if (!secret) {
+    console.error('TURNSTILE_SECRET_KEY absente : soumission refusée.')
+    return false
+  }
+  if (!token) return false
+  const body = new URLSearchParams({ secret, response: token })
+  if (ip) body.set('remoteip', ip)
+  try {
+    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+      method: 'POST',
+      body,
+      signal: AbortSignal.timeout(5000),
+    })
+    if (!res.ok) return false
+    const data = (await res.json()) as { success?: boolean }
+    return data.success === true
+  } catch (error) {
+    console.error('Échec de la vérification Turnstile :', error)
+    return false
+  }
+}
+
 const redirect = (path: string) => new Response(null, { status: 303, headers: { Location: path } })
 
 export default async (req: Request): Promise<Response> => {
@@ -27,10 +54,20 @@ export default async (req: Request): Promise<Response> => {
 
   const locale = field('locale') === 'en' ? 'en' : 'fr'
   const thanksPath = locale === 'en' ? '/en/thank-you/' : '/merci/'
-  const errorPath = locale === 'en' ? '/en/contact/?error=1' : '/contact/?error=1'
+  const contactPath = locale === 'en' ? '/en/contact/' : '/contact/'
+  const errorPath = `${contactPath}?error=1`
+  const captchaErrorPath = `${contactPath}?error=captcha`
+  const tooFastErrorPath = `${contactPath}?error=fast`
 
   // Piège à bots : on fait comme si l'envoi avait réussi.
   if (field('bot-field')) return redirect(thanksPath)
+
+  // Temps de remplissage : l'horodatage est posé côté client au chargement de la page.
+  // Absent ou invalide (robot sans JavaScript) = refus, comme une soumission trop rapide.
+  const elapsed = Date.now() - Number(field('form-ts'))
+  if (!Number.isFinite(elapsed) || elapsed < MIN_FILL_MS || elapsed > MAX_FILL_MS) {
+    return redirect(tooFastErrorPath)
+  }
 
   const type = field('type') === 'partenariat' ? 'partenariat' : 'contact'
   const name = field('name')
@@ -50,6 +87,12 @@ export default async (req: Request): Promise<Response> => {
     message.length > 0 &&
     message.length <= MAX.message
   if (!valid) return redirect(errorPath)
+
+  // Vérification Turnstile : obligatoire avant tout envoi Resend.
+  const ip = req.headers.get('x-nf-client-connection-ip')
+  if (!(await verifyTurnstile(field('cf-turnstile-response'), ip))) {
+    return redirect(captchaErrorPath)
+  }
 
   const subject =
     type === 'partenariat'

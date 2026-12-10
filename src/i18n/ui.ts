@@ -143,6 +143,10 @@ export const ui = {
     'contact.privacyAfter': '.',
     'contact.errorBanner':
       'L’envoi a échoué. Réessayez dans quelques instants ou écrivez-nous directement à contact@promotional-sourcing.eu.',
+    'contact.errorCaptcha':
+      'La vérification anti-robot a échoué. Rechargez la page puis réessayez, ou écrivez-nous directement à contact@promotional-sourcing.eu.',
+    'contact.errorTooFast':
+      'Le formulaire a été envoyé trop vite. Patientez quelques secondes puis réessayez.',
 
     'thanks.seoTitle': 'Message bien reçu — Promotional Sourcing.eu',
     'thanks.seoDescription': 'Votre demande a bien été transmise à notre équipe.',
@@ -309,6 +313,9 @@ export const ui = {
     'contact.privacyAfter': '.',
     'contact.errorBanner':
       'Something went wrong. Please try again in a moment or email us directly at contact@promotional-sourcing.eu.',
+    'contact.errorCaptcha':
+      'The anti-bot check failed. Please reload the page and try again, or email us directly at contact@promotional-sourcing.eu.',
+    'contact.errorTooFast': 'The form was submitted too quickly. Please wait a few seconds and try again.',
 
     'thanks.seoTitle': 'Message received — Promotional Sourcing.eu',
     'thanks.seoDescription': 'Your enquiry has been sent to our team.',
