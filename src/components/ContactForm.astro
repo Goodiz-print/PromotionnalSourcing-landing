@@ -6,10 +6,16 @@ import { defaultLang } from '../i18n/ui'
 
 const t = useTranslations(Astro.currentLocale)
 const lang = Astro.currentLocale ?? defaultLang
+const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY
 ---
+
+{/* Script Turnstile chargé uniquement avec le formulaire (pages /contact et /en/contact). */}
+{siteKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
 
 <form method="POST" action="/.netlify/functions/contact" class="mx-auto w-full max-w-[620px] text-left">
 	<input type="hidden" name="locale" value={lang} />
+	{/* Horodatage posé côté client au chargement : contrôle du temps de remplissage. */}
+	<input type="hidden" name="form-ts" value="" data-form-ts />
 
 	{/* Piège à bots : masqué visuellement et retiré de l'ordre de tabulation. */}
 	<p class="hidden">
@@ -66,6 +72,12 @@ const lang = Astro.currentLocale ?? defaultLang
 
 	<p class="mt-3 text-caption text-text-muted">{t('contact.requiredHint')}</p>
 
+	{
+		siteKey && (
+			<div class="cf-turnstile mt-6" data-sitekey={siteKey} data-language={lang} data-theme="light" />
+		)
+	}
+
 	<div class="mt-6 flex flex-wrap items-center justify-center gap-4 sm:justify-start">
 		<Button type="submit" variant="primary">{t('contact.submit')}</Button>
 		<p class="max-w-[320px] text-caption text-text-muted">
@@ -78,6 +90,10 @@ const lang = Astro.currentLocale ?? defaultLang
 </form>
 
 <script>
+	document.querySelectorAll<HTMLInputElement>('[data-form-ts]').forEach((input) => {
+		input.value = String(Date.now())
+	})
+
 	// Pré-sélection du type de demande depuis les CTA « partenariat » (/contact?type=partenariat).
 	if (new URLSearchParams(location.search).get('type') === 'partenariat') {
 		document

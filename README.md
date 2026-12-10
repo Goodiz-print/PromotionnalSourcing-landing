@@ -57,6 +57,29 @@ Configuration requise (une seule fois) :
 4. Vérifier que les boîtes `contact@` et `partners@promotional-sourcing.eu` existent chez
    le fournisseur d'e-mail — Resend n'assure que l'envoi, pas la réception.
 
+### Protection anti-robots (Turnstile + temps de remplissage)
+
+Le formulaire est protégé par [Cloudflare Turnstile](https://developers.cloudflare.com/turnstile/)
+(gratuit), le champ piège `bot-field` et un contrôle du temps de remplissage (soumission
+refusée en moins de 3 s, ou sans horodatage — un robot sans JavaScript est donc bloqué).
+La fonction vérifie le jeton `cf-turnstile-response` avant tout envoi Resend ; si la
+vérification échoue ou si `TURNSTILE_SECRET_KEY` est absente, **aucun e-mail n'est envoyé**
+et le visiteur est redirigé vers `/contact/?error=captcha`.
+
+Configuration (une seule fois) :
+
+1. Cloudflare → Turnstile → **Add widget** : mode « Managed », et dans *Hostname Management*
+   ajouter `promotional-sourcing.eu`, `www.promotional-sourcing.eu` et le domaine
+   `*.netlify.app` du site si l'on veut tester les Deploy Previews.
+2. Copier la **Site Key** (publique) et la **Secret Key**.
+3. Dans Netlify → Environment variables : ajouter `PUBLIC_TURNSTILE_SITE_KEY` (scope Builds)
+   et `TURNSTILE_SECRET_KEY` (scope Functions), voir `.env.example`.
+4. **Redéployer** : la clé de site est injectée au build. Sans elle, le widget n'apparaît pas
+   et les envois sont refusés.
+
+Pour tester sans compte : Cloudflare fournit des clés de test (site `1x00000000000000000000AA`,
+secret `1x0000000000000000000000000000000AA` = toujours valide).
+
 En dev local (`astro dev`), le POST du formulaire renvoie 404 : la fonction n'est exécutée
 que par le runtime Netlify (Deploy Preview, production, ou `netlify dev`).
 

@@ -16,13 +16,17 @@ const email = 'contact@promotional-sourcing.eu'
 	<div class="grid gap-12 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-16">
 		<div data-reveal>
 			<h2 class="mb-6 text-heading-lg">{t('contact.formHeading')}</h2>
-			<p
-				data-form-error
-				hidden
-				class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body-sm text-red-700"
-			>
-				{t('contact.errorBanner')}
-			</p>
+			{
+				(['generic', 'captcha', 'fast'] as const).map((kind) => (
+					<p
+						data-form-error={kind}
+						hidden
+						class="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-body-sm text-red-700"
+					>
+						{t(kind === 'captcha' ? 'contact.errorCaptcha' : kind === 'fast' ? 'contact.errorTooFast' : 'contact.errorBanner')}
+					</p>
+				))
+			}
 			<ContactForm />
 		</div>
 
@@ -51,7 +55,9 @@ const email = 'contact@promotional-sourcing.eu'
 
 <script>
 	// Affiche la bannière d'erreur après une redirection /contact?error=1 depuis la fonction d'envoi.
-	if (new URLSearchParams(location.search).has('error')) {
-		document.querySelector('[data-form-error]')?.removeAttribute('hidden')
+	const error = new URLSearchParams(location.search).get('error')
+	if (error) {
+		const kind = error === 'captcha' || error === 'fast' ? error : 'generic'
+		document.querySelector(`[data-form-error="${kind}"]`)?.removeAttribute('hidden')
 	}
 </script>
